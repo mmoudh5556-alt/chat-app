@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tota chat</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --green:#25D366;--green-dark:#128C7E;--green-sent:#005c4b;
+  --bg:#0b141a;--sidebar:#111b21;--header:#202c33;
+  --input-bg:#2a3942;--msg-other:#202c33;
+  --text:#e9edef;--muted:#8696a0;--border:#2a3942;
+  --red:#e74c3c;--blue:#53bdeb;
+}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;direction:rtl}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:#374045;border-radius:3px}
+input,textarea,button{font-family:inherit}
+
+/* ── AUTH ── */
+#auth-screen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:200}
+.auth-card{background:var(--sidebar);border-radius:16px;padding:36px 32px;width:100%;max-width:400px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.auth-logo{text-align:center;margin-bottom:28px}
+.auth-logo .logo-icon{font-size:56px;display:block;margin-bottom:8px}
+.auth-logo h1{font-size:22px;font-weight:600}
+.auth-logo p{font-size:13px;color:var(--muted);margin-top:4px}
+.auth-tabs{display:flex;margin-bottom:24px;background:var(--header);border-radius:8px;padding:3px}
+.tab-btn{flex:1;padding:9px;border:none;border-radius:6px;font-size:14px;font-weight:500;cursor:pointer;background:transparent;color:var(--muted);transition:all .2s}
+.tab-btn.active{background:var(--green);color:#fff}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:500}
+.form-group input{width:100%;background:var(--input-bg);border:1.5px solid transparent;border-radius:8px;padding:11px 14px;color:var(--text);font-size:15px;outline:none;direction:rtl;transition:border-color .2s}
+.form-group input:focus{border-color:var(--green)}
+.form-group input::placeholder{color:var(--muted)}
+.auth-btn{width:100%;padding:13px;background:var(--green);border:none;border-radius:8px;color:#fff;font-size:16px;font-weight:600;cursor:pointer;margin-top:6px;transition:background .2s,transform .1s}
+.auth-btn:hover{background:#22c35e}.auth-btn:active{transform:scale(.98)}.auth-btn:disabled{background:#374045;cursor:not-allowed}
+.auth-error{background:rgba(231,76,60,.15);border:1px solid rgba(231,76,60,.4);color:var(--red);border-radius:8px;padding:10px 14px;font-size:13px;margin-bottom:14px;display:none}
+.auth-error.show{display:block}
+
+/* ── APP ── */
+#app{display:none;height:100vh}
+#app.show{display:flex}
+
+/* ── SIDEBAR ── */
+.sidebar{width:340px;min-width:340px;background:var(--sidebar);display:flex;flex-direction:column;border-left:1px solid var(--border)}
+.sidebar-header{background:var(--header);padding:10px 16px;display:flex;align-items:center;gap:10px}
+.my-avatar-wrap{position:relative;cursor:pointer}
+.my-avatar-wrap:hover .av-overlay{opacity:1}
+.av-overlay{position:absolute;inset:0;border-radius:50%;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s;font-size:10px;color:#fff;text-align:center}
+.sidebar-title{flex:1;color:var(--text);font-weight:600;font-size:15px}
+.icon-btn{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:6px 8px;border-radius:6px;transition:all .15s}
+.icon-btn:hover{color:var(--text);background:var(--input-bg)}
+.logout-btn{font-size:13px!important;color:var(--red)!important}
+.logout-btn:hover{background:rgba(231,76,60,.1)!important}
+
+.sidebar-tabs{display:flex;background:var(--header);border-bottom:1px solid var(--border)}
+.sidebar-tab{flex:1;padding:10px;border:none;background:transparent;color:var(--muted);font-size:13px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
+.sidebar-tab.active{color:var(--green);border-bottom-color:var(--green)}
+
+.panel{display:flex;flex-direction:column;flex:1;overflow:hidden}
+.panel.hidden{display:none!important}
+
+.search-wrap{padding:8px 12px}
+.search-box{background:var(--header);border-radius:8px;display:flex;align-items:center;gap:8px;padding:8px 12px}
+.search-box input{background:none;border:none;outline:none;color:var(--text);font-size:14px;flex:1;direction:rtl}
+.search-box input::placeholder{color:var(--muted)}
+
+#users-list,#search-results{flex:1;overflow-y:auto}
+.section-label{color:var(--muted);font-size:12px;font-weight:600;padding:8px 16px 4px;letter-spacing:.5px}
+.user-item{display:flex;align-items:center;gap:12px;padding:10px 16px;cursor:pointer;border-bottom:1px solid #1f2c33;transition:background .15s}
+.user-item:hover{background:#1f2c33}
+.user-item.active{background:var(--input-bg)}
+
+.avatar{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:16px;flex-shrink:0;position:relative;overflow:hidden;background-size:cover;background-position:center}
+.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.online-dot{position:absolute;bottom:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--green);border:2px solid var(--sidebar)}
+.user-info{flex:1;min-width:0}
+.user-name{color:var(--text);font-weight:500;font-size:15px}
+.user-sub{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.unread-badge{background:var(--green);color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.blocked-tag{background:rgba(231,76,60,.2);color:var(--red);border-radius:4px;font-size:10px;padding:2px 6px;font-weight:600}
+
+/* ── CHAT AREA ── */
+.chat-area{flex:1;display:flex;flex-direction:column;background:var(--bg)}
+#empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);text-align:center}
+#empty-state .e-icon{font-size:70px;margin-bottom:16px}
+#empty-state h2{color:var(--text);font-weight:300;font-size:22px;margin-bottom:10px}
+#empty-state p{font-size:14px;max-width:280px;line-height:1.7}
+#empty-state .enc{margin-top:24px;padding:8px 18px;background:var(--header);border-radius:8px;font-size:13px}
+
+#chat-header{background:var(--header);padding:10px 16px;display:none;align-items:center;gap:12px;border-bottom:1px solid var(--border)}
+#chat-header.show{display:flex}
+.header-info{flex:1;cursor:pointer}
+#header-name{color:var(--text);font-weight:600;font-size:15px}
+#header-status{font-size:12px;margin-top:1px}
+.chat-actions{display:flex;gap:4px}
+
+#messages{flex:1;overflow-y:auto;padding:12px 6%;display:none;flex-direction:column;
+  background-color:var(--bg);
+  background-image:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23182229' fill-opacity='0.5'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")}
+#messages.show{display:flex}
+
+.date-sep{text-align:center;margin:10px 0}
+.date-sep span{background:#182229;color:var(--muted);font-size:12px;padding:4px 12px;border-radius:8px}
+
+/* ── MESSAGE BUBBLES ── */
+.msg-row{display:flex;margin-bottom:3px;position:relative}
+.msg-row.me{justify-content:flex-start}
+.msg-row.other{justify-content:flex-end}
+.msg-row:hover .msg-menu-btn{opacity:1}
+
+.bubble{max-width:65%;padding:7px 12px;font-size:14.5px;color:var(--text);word-break:break-word;box-shadow:0 1px 1px rgba(0,0,0,.2);position:relative}
+.bubble.me{background:var(--green-sent);border-radius:8px 8px 8px 0}
+.bubble.other{background:var(--msg-other);border-radius:8px 8px 0 8px}
+.bubble.deleted{opacity:.6;font-style:italic;color:var(--muted)}
+.bubble .text{line-height:1.5}
+.bubble .meta{display:flex;align-items:center;gap:4px;justify-content:flex-end;margin-top:3px}
+.bubble .meta .time{color:var(--muted);font-size:11px}
+.tick{font-size:12px;color:#aaa}.tick.blue{color:var(--blue)}
+
+/* Image message */
+.img-msg{max-width:260px;border-radius:8px;overflow:hidden;cursor:pointer;display:block}
+.img-msg img{width:100%;display:block;border-radius:6px;transition:opacity .2s}
+.img-msg img:hover{opacity:.9}
+.img-msg .meta{padding:4px 6px 2px}
+
+/* File message */
+.file-msg{display:flex;align-items:center;gap:10px;padding:8px 4px;min-width:200px}
+.file-icon{font-size:28px;flex-shrink:0}
+.file-info{flex:1;min-width:0}
+.file-name{font-size:13px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-size{font-size:11px;color:var(--muted)}
+.file-dl{background:rgba(255,255,255,.1);border:none;border-radius:6px;padding:4px 10px;color:var(--text);font-size:12px;cursor:pointer;transition:background .15s}
+.file-dl:hover{background:rgba(255,255,255,.2)}
+
+/* Msg context menu */
+.msg-menu-btn{opacity:0;position:absolute;top:4px;background:rgba(11,20,26,.7);border:none;color:var(--muted);font-size:14px;cursor:pointer;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;transition:opacity .15s;z-index:5}
+.msg-row.me .msg-menu-btn{left:-28px}
+.msg-row.other .msg-menu-btn{right:-28px}
+.msg-menu-btn:hover{color:var(--text)}
+
+.ctx-menu{position:fixed;background:var(--header);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:100;overflow:hidden;min-width:160px;border:1px solid var(--border)}
+.ctx-menu button{display:block;width:100%;padding:10px 16px;background:none;border:none;color:var(--text);font-size:14px;cursor:pointer;text-align:right;direction:rtl;transition:background .15s}
+.ctx-menu button:hover{background:var(--input-bg)}
+.ctx-menu button.danger{color:var(--red)}
+
+/* Typing */
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+.typing-row{display:flex;margin-bottom:4px}
+.typing-bubble{background:var(--msg-other);border-radius:8px 8px 0 8px;padding:12px 16px;display:flex;gap:4px;align-items:center}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:bounce 1.2s infinite}
+.dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+
+/* ── INPUT AREA ── */
+#input-area{background:var(--header);padding:8px 12px;display:none;align-items:flex-end;gap:8px;border-top:1px solid var(--border)}
+#input-area.show{display:flex}
+.blocked-bar{background:var(--header);padding:14px;display:none;align-items:center;justify-content:center;border-top:1px solid var(--border);color:var(--muted);font-size:14px;gap:8px}
+.blocked-bar.show{display:flex}
+#msg-input{flex:1;background:var(--input-bg);border:none;outline:none;color:var(--text);font-size:15px;padding:10px 14px;border-radius:8px;direction:rtl;resize:none;max-height:120px;overflow-y:auto;line-height:1.4}
+#msg-input::placeholder{color:var(--muted)}
+#send-btn{background:var(--green);border:none;border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;color:#fff;flex-shrink:0;transition:all .15s}
+#send-btn:hover{background:#22c35e;transform:scale(1.05)}
+#send-btn:active{transform:scale(.95)}
+
+/* file attach btn */
+#attach-btn{position:relative}
+#file-input{display:none}
+.attach-menu{position:absolute;bottom:52px;right:0;background:var(--header);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.4);border:1px solid var(--border);overflow:hidden;display:none;flex-direction:column;min-width:150px;z-index:50}
+.attach-menu.open{display:flex}
+.attach-item{display:flex;align-items:center;gap:10px;padding:11px 16px;cursor:pointer;transition:background .15s;font-size:14px;color:var(--text)}
+.attach-item:hover{background:var(--input-bg)}
+.attach-item span{font-size:20px}
+
+/* EMOJI */
+#emoji-panel{position:absolute;bottom:65px;right:12px;background:var(--header);border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,.4);padding:10px;width:300px;display:none;flex-wrap:wrap;gap:3px;z-index:50;max-height:220px;overflow-y:auto;border:1px solid var(--border)}
+#emoji-panel.open{display:flex}
+.emoji-cat-label{width:100%;color:var(--muted);font-size:11px;padding:4px 2px 2px;font-weight:600}
+.emoji-item{font-size:22px;cursor:pointer;padding:3px;border-radius:6px;transition:background .15s}
+.emoji-item:hover{background:var(--input-bg)}
+
+/* ── MODALS ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:300;backdrop-filter:blur(4px)}
+.modal-overlay.open{display:flex}
+.modal{background:var(--sidebar);border-radius:16px;padding:28px;width:100%;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.modal h3{font-size:18px;font-weight:600;margin-bottom:20px;color:var(--text)}
+.modal-actions{display:flex;gap:10px;margin-top:20px;justify-content:flex-end}
+.btn{padding:9px 20px;border-radius:8px;border:none;cursor:pointer;font-size:14px;font-weight:500;transition:all .15s}
+.btn-primary{background:var(--green);color:#fff}.btn-primary:hover{background:#22c35e}
+.btn-danger{background:var(--red);color:#fff}.btn-danger:hover{background:#c0392b}
+.btn-ghost{background:var(--input-bg);color:var(--text)}.btn-ghost:hover{background:#374045}
+
+/* Profile modal */
+.profile-pic-area{text-align:center;margin-bottom:20px}
+.profile-big-av{width:90px;height:90px;border-radius:50%;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:#fff;overflow:hidden;cursor:pointer;position:relative;background-size:cover;background-position:center}
+.profile-big-av:hover::after{content:'تغيير الصورة';position:absolute;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-size:11px;border-radius:50%}
+.profile-username{font-size:18px;font-weight:600;margin-bottom:4px}
+.profile-phone{color:var(--muted);font-size:13px;margin-bottom:12px}
+.profile-bio{font-size:14px;color:var(--muted);text-align:center;margin-bottom:8px}
+.bio-input{width:100%;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-size:14px;outline:none;direction:rtl;resize:none}
+.bio-input:focus{border-color:var(--green)}
+
+/* Image lightbox */
+#lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;z-index:400}
+#lightbox.open{display:flex}
+#lightbox img{max-width:90vw;max-height:90vh;border-radius:8px;object-fit:contain}
+#lightbox .close-lb{position:absolute;top:16px;left:16px;background:rgba(255,255,255,.1);border:none;color:#fff;font-size:24px;cursor:pointer;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+
+/* NOTIFICATIONS */
+#notif-container{position:fixed;top:16px;left:16px;z-index:500;display:flex;flex-direction:column;gap:8px}
+.notif-card{background:var(--header);border-right:3px solid var(--green);border-radius:10px;padding:12px 16px;min-width:260px;max-width:320px;box-shadow:0 4px 20px rgba(0,0,0,.4);cursor:pointer;animation:slideIn .3s ease;direction:rtl}
+@keyframes slideIn{from{transform:translateX(-100%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes slideOut{from{transform:translateX(0);opacity:1}to{transform:translateX(-100%);opacity:0}}
+.notif-card.hiding{animation:slideOut .3s ease forwards}
+.notif-header{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.notif-av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;overflow:hidden;background-size:cover}
+.notif-name{color:var(--text);font-weight:600;font-size:14px}
+.notif-time{color:var(--muted);font-size:11px;margin-right:auto}
+.notif-msg{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Mobile */
+@media(max-width:700px){
+  .sidebar{position:absolute;top:0;right:0;width:100%;height:100%;z-index:10;transition:transform .3s}
+  .sidebar.hidden{transform:translateX(100%)}
+  .back-btn{display:flex!important}
+}
+.back-btn{display:none}
+.spinner{width:20px;height:20px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<!-- NOTIFICATIONS -->
+<div id="notif-container"></div>
+
+<!-- IMAGE LIGHTBOX -->
+<div id="lightbox">
+  <button class="close-lb" onclick="closeLightbox()">✕</button>
+  <img id="lb-img" src="" alt="">
+</div>
+
+<!-- CONTEXT MENU -->
+<div id="ctx-menu" class="ctx-menu" style="display:none"></div>
+
+<!-- AUTH -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <span class="logo-icon">💬</span>
+      <h1>WhatsApp Clone</h1>
+      <p>تواصل مع أصحابك في أي وقت</p>
+    </div>
+    <div class="auth-tabs">
+      <button class="tab-btn active" onclick="switchTab('login')">تسجيل الدخول</button>
+      <button class="tab-btn" onclick="switchTab('register')">حساب جديد</button>
+    </div>
+    <div id="auth-error" class="auth-error"></div>
+    <div id="login-form">
+      <div class="form-group"><label>الاسم أو رقم الموبايل</label><input type="text" id="login-query" placeholder="ادخل اسمك أو رقم موبايلك"></div>
+      <div class="form-group"><label>كلمة المرور</label><input type="password" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <button class="auth-btn" id="login-btn" onclick="doLogin()">دخول</button>
+    </div>
+    <div id="register-form" style="display:none">
+      <div class="form-group"><label>الاسم</label><input type="text" id="reg-username" placeholder="ادخل اسمك"></div>
+      <div class="form-group"><label>رقم الموبايل</label><input type="tel" id="reg-phone" placeholder="01xxxxxxxxx"></div>
+      <div class="form-group"><label>كلمة المرور</label><input type="password" id="reg-pass" placeholder="6 أحرف على الأقل" onkeydown="if(event.key==='Enter')doRegister()"></div>
+      <button class="auth-btn" id="reg-btn" onclick="doRegister()">إنشاء حساب</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE MODAL (my profile) -->
+<div class="modal-overlay" id="my-profile-modal">
+  <div class="modal">
+    <h3>ملفي الشخصي</h3>
+    <div class="profile-pic-area">
+      <div class="profile-big-av" id="my-big-av" onclick="document.getElementById('av-input').click()"></div>
+      <input type="file" id="av-input" accept="image/*" style="display:none" onchange="uploadAvatar(this)">
+      <div class="profile-username" id="profile-uname"></div>
+      <div class="profile-phone" id="profile-phone"></div>
+    </div>
+    <div class="form-group">
+      <label>الحالة / البيو</label>
+      <textarea class="bio-input" id="bio-input" rows="2" maxlength="120"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('my-profile-modal')">إغلاق</button>
+      <button class="btn btn-primary" onclick="saveBio()">حفظ</button>
+      <button class="btn btn-danger" onclick="confirmDeleteAccount()">حذف الحساب</button>
+    </div>
+  </div>
+</div>
+
+<!-- VIEW PARTNER PROFILE MODAL -->
+<div class="modal-overlay" id="partner-profile-modal">
+  <div class="modal">
+    <h3>الملف الشخصي</h3>
+    <div class="profile-pic-area">
+      <div class="profile-big-av" id="partner-big-av"></div>
+      <div class="profile-username" id="partner-uname"></div>
+      <div class="profile-bio" id="partner-bio"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('partner-profile-modal')">إغلاق</button>
+      <button class="btn btn-danger" id="block-btn" onclick="toggleBlock()">🚫 حظر</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE ACCOUNT CONFIRM -->
+<div class="modal-overlay" id="del-account-modal">
+  <div class="modal">
+    <h3>⚠️ حذف الحساب</h3>
+    <p style="color:var(--muted);font-size:14px;line-height:1.6">هيتم حذف حسابك وكل رسائلك نهائياً. مش هتقدر ترجعهم تاني!</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('del-account-modal')">إلغاء</button>
+      <button class="btn btn-danger" onclick="deleteAccount()">احذف حسابي</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="my-avatar-wrap" onclick="openMyProfile()">
+        <div class="avatar" id="my-avatar" style="width:40px;height:40px;font-size:14px"></div>
+        <div class="av-overlay">📷<br>تغيير</div>
+      </div>
+      <div class="sidebar-title" id="my-name"></div>
+      <button class="icon-btn logout-btn" onclick="doLogout()">خروج</button>
+    </div>
+
+    <div class="sidebar-tabs">
+      <button class="sidebar-tab active" id="tab-chats" onclick="showTab('chats')">💬 المحادثات</button>
+      <button class="sidebar-tab" id="tab-search" onclick="showTab('search')">🔍 بحث</button>
+    </div>
+
+    <!-- CHATS PANEL -->
+    <div class="panel" id="panel-chats">
+      <div id="users-list">
+        <div style="color:var(--muted);padding:30px;text-align:center;font-size:13px">
+          <div style="font-size:40px;margin-bottom:10px">💬</div>محادثاتك هتظهر هنا
+        </div>
+      </div>
+    </div>
+
+    <!-- SEARCH PANEL -->
+    <div class="panel hidden" id="panel-search">
+      <div class="search-wrap">
+        <div class="search-box">
+          <span style="color:var(--muted)">🔍</span>
+          <input type="text" id="search-input" placeholder="ابحث بالاسم أو رقم الموبايل..." oninput="searchUsers(this.value)">
+        </div>
+      </div>
+      <div id="search-results">
+        <div style="color:var(--muted);padding:20px;text-align:center;font-size:13px">ابحث عن صديق 👆</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHAT AREA -->
+  <div class="chat-area">
+    <div id="empty-state">
+      <div class="e-icon">💬</div>
+      <h2>WhatsApp Clone</h2>
+      <p>اختار محادثة أو ابحث عن صديق جديد لتبدأ الكلام</p>
+      <div class="enc">🔒 تشفير من طرف إلى طرف</div>
+    </div>
+
+    <div id="chat-header">
+      <button class="back-btn icon-btn" onclick="goBack()">←</button>
+      <div class="avatar" id="header-avatar" style="width:40px;height:40px;font-size:14px"></div>
+      <div class="header-info" onclick="openPartnerProfile()">
+        <div id="header-name"></div>
+        <div id="header-status"></div>
+      </div>
+      <div class="chat-actions">
+        <button class="icon-btn" onclick="openPartnerProfile()" title="الملف الشخصي">👤</button>
+        <button class="icon-btn" title="مكالمة">📞</button>
+        <button class="icon-btn" title="القائمة">⋮</button>
+      </div>
+    </div>
+
+    <div id="messages"></div>
+
+    <div id="blocked-bar" class="blocked-bar">
+      <span id="blocked-msg">🚫 لا يمكنك إرسال رسائل</span>
+      <button class="btn btn-ghost" onclick="toggleBlock()" id="unblock-bar-btn" style="font-size:13px;padding:6px 12px">إلغاء الحظر</button>
+    </div>
+
+    <!-- EMOJI PANEL -->
+    <div id="emoji-panel"></div>
+
+    <div id="input-area">
+      <button class="icon-btn" id="emoji-btn" onclick="toggleEmoji()" title="إيموجي">😊</button>
+      <div id="attach-btn" style="position:relative">
+        <button class="icon-btn" onclick="toggleAttach()" title="مرفق">📎</button>
+        <div class="attach-menu" id="attach-menu">
+          <div class="attach-item" onclick="pickFile('image')"><span>🖼️</span> صورة</div>
+          <div class="attach-item" onclick="pickFile('file')"><span>📄</span> مستند / ملف</div>
+        </div>
+      </div>
+      <input type="file" id="img-input"  accept="image/*" style="display:none" onchange="uploadAndSend(this,'image')">
+      <input type="file" id="file-input" style="display:none" onchange="uploadAndSend(this,'file')">
+      <textarea id="msg-input" rows="1" placeholder="اكتب رسالة..." onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <button id="send-btn" onclick="sendMessage()">➤</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+// ═══════════════════════════
+// GLOBALS
+// ═══════════════════════════
+const BASE = "http://localhost:3000";
+let token    = localStorage.getItem("token");
+let myUser   = localStorage.getItem("username");
+let myAvatar = localStorage.getItem("myAvatar") || null;
+let currentChat    = null;
+let currentPartner = null;
+let isBlockedByMe  = false;
+let isBlockedByThem= false;
+let onlineUsers    = [];
+let typingTimer    = null;
+let socket         = null;
+let searchDebounce = null;
+let emojiOpen      = false;
+let attachOpen     = false;
+let myConvs        = [];
+
+const colors = ["#25D366","#128C7E","#6C63FF","#F7B731","#e74c3c","#3498db","#e67e22","#9b59b6"];
+const getColor = n => colors[[...n].reduce((s,c)=>s+c.charCodeAt(0),0)%colors.length];
+const getInit  = n => n.slice(0,2);
+const nowTime  = () => new Date().toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"});
+const esc      = t => String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const H        = id => document.getElementById(id);
+const fmt      = (url,av) => av ? `<img src="${BASE+av}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : getInit(url);
+
+// ═══════════════════════════
+// AUTH
+// ═══════════════════════════
+function switchTab(t){
+  document.querySelectorAll(".tab-btn").forEach((b,i)=>b.classList.toggle("active",(i===0)===(t==="login")));
+  H("login-form").style.display    = t==="login"    ? "block":"none";
+  H("register-form").style.display = t==="register" ? "block":"none";
+  hideErr();
+}
+function showErr(m){ H("auth-error").textContent=m; H("auth-error").classList.add("show"); }
+function hideErr(){ H("auth-error").classList.remove("show"); }
+
+async function doRegister(){
+  hideErr();
+  const username=H("reg-username").value.trim(), phone=H("reg-phone").value.trim(), password=H("reg-pass").value;
+  if(!username||!phone||!password) return showErr("ادخل كل البيانات");
+  const btn=H("reg-btn"); btn.disabled=true; btn.innerHTML='<span class="spinner"></span>';
+  try{
+    const r=await fetch(BASE+"/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username,phone,password})});
+    const d=await r.json(); if(!r.ok) return showErr(d.error||"خطأ"); saveSession(d);
+  }catch{ showErr("تأكد إن السيرفر شغال"); }
+  finally{ btn.disabled=false; btn.innerHTML="إنشاء حساب"; }
+}
+
+async function doLogin(){
+  hideErr();
+  const query=H("login-query").value.trim(), password=H("login-pass").value;
+  if(!query||!password) return showErr("ادخل البيانات");
+  const btn=H("login-btn"); btn.disabled=true; btn.innerHTML='<span class="spinner"></span>';
+  try{
+    const r=await fetch(BASE+"/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query,password})});
+    const d=await r.json(); if(!r.ok) return showErr(d.error||"خطأ"); saveSession(d);
+  }catch{ showErr("تأكد إن السيرفر شغال"); }
+  finally{ btn.disabled=false; btn.innerHTML="دخول"; }
+}
+
+function saveSession(d){
+  token=d.token; myUser=d.username; myAvatar=d.avatar||null;
+  localStorage.setItem("token",token); localStorage.setItem("username",myUser);
+  if(myAvatar) localStorage.setItem("myAvatar",myAvatar);
+  startApp();
+}
+
+function doLogout(){
+  localStorage.clear(); token=null; myUser=null;
+  if(socket) socket.disconnect();
+  H("app").classList.remove("show");
+  H("auth-screen").style.display="flex";
+  currentChat=null; currentPartner=null;
+}
+
+// ═══════════════════════════
+// START APP
+// ═══════════════════════════
+function startApp(){
+  H("auth-screen").style.display="none";
+  H("app").classList.add("show");
+  H("my-name").textContent = myUser;
+  setAvatar(H("my-avatar"), myUser, myAvatar, 40);
+  buildEmojiPanel();
+  connectSocket();
+  loadMyConvs();
+  requestNotifPerm();
+}
+
+function setAvatar(el, name, avatarUrl, size=48){
+  el.style.width  = size+"px";
+  el.style.height = size+"px";
+  el.style.fontSize = (size*.3)+"px";
+  el.style.flexShrink = "0";
+  el.style.borderRadius = "50%";
+  el.style.overflow = "hidden";
+  el.style.display = "flex";
+  el.style.alignItems = "center";
+  el.style.justifyContent = "center";
+  el.style.fontWeight = "700";
+  el.style.color = "#fff";
+  if(avatarUrl){
+    el.innerHTML = `<img src="${BASE+avatarUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
+    el.style.background = "transparent";
+  } else {
+    el.innerHTML = getInit(name);
+    el.style.background = getColor(name);
+  }
+}
+
+// ═══════════════════════════
+// SIDEBAR TABS
+// ═══════════════════════════
+function showTab(t){
+  H("panel-chats").classList.toggle("hidden",  t!=="chats");
+  H("panel-search").classList.toggle("hidden", t!=="search");
+  H("tab-chats").classList.toggle("active",  t==="chats");
+  H("tab-search").classList.toggle("active", t==="search");
+  if(t==="search") H("search-input").focus();
+}
+
+// ═══════════════════════════
+// MY CONVERSATIONS
+// ═══════════════════════════
+async function loadMyConvs(){
+  try{
+    const r=await fetch(BASE+"/my-conversations",{headers:{Authorization:"Bearer "+token}});
+    myConvs=await r.json(); renderMyConvs();
+  }catch(e){console.error(e);}
+}
+
+function renderMyConvs(){
+  const box=H("users-list"); box.innerHTML="";
+  if(!myConvs.length){
+    box.innerHTML='<div style="color:var(--muted);padding:30px;text-align:center;font-size:13px"><div style="font-size:40px;margin-bottom:10px">💬</div>محادثاتك هتظهر هنا</div>';
+    return;
+  }
+  myConvs.forEach(c=>{
+    const isOn = onlineUsers.includes(c.partner);
+    const isAct= currentPartner===c.partner;
+    const div  = document.createElement("div");
+    div.className="user-item"+(isAct?" active":"");
+    div.dataset.partner=c.partner;
+    const prev = c.lastMsg ? (c.lastSender===myUser?"أنت: "+c.lastMsg : c.lastMsg) : "ابدأ المحادثة";
+    const avEl = document.createElement("div");
+    avEl.className="avatar";
+    setAvatar(avEl, c.partner, c.partnerAvatar||null, 48);
+    if(isOn){ const dot=document.createElement("div"); dot.className="online-dot"; avEl.appendChild(dot); }
+    div.appendChild(avEl);
+    div.innerHTML += `
+      <div class="user-info">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="user-name">${esc(c.partner)}</span>
+          <span style="color:var(--muted);font-size:11px">${c.lastTime||""}</span>
+        </div>
+        <div class="user-sub">${esc(prev)}</div>
+      </div>`;
+    div.onclick=()=>openConv({username:c.partner, convId:c.id, avatar:c.partnerAvatar});
+    box.appendChild(div);
+  });
+}
+
+// ═══════════════════════════
+// SEARCH
+// ═══════════════════════════
+function searchUsers(q){
+  clearTimeout(searchDebounce);
+  const box=H("search-results");
+  if(!q.trim()){ box.innerHTML='<div style="color:var(--muted);padding:20px;text-align:center;font-size:13px">ابحث عن صديق 👆</div>'; return; }
+  searchDebounce=setTimeout(async()=>{
+    try{
+      const r=await fetch(BASE+"/search?q="+encodeURIComponent(q),{headers:{Authorization:"Bearer "+token}});
+      renderSearch(await r.json());
+    }catch{ renderSearch([]); }
+  },400);
+}
+
+function renderSearch(list){
+  const box=H("search-results"); box.innerHTML="";
+  if(!list.length){ box.innerHTML='<div style="color:var(--muted);padding:20px;text-align:center;font-size:13px">مفيش نتائج 🔍</div>'; return; }
+  const lbl=document.createElement("div"); lbl.className="section-label"; lbl.textContent="نتائج البحث"; box.appendChild(lbl);
+  list.forEach(u=>{
+    const isOn=onlineUsers.includes(u.username);
+    const div=document.createElement("div"); div.className="user-item";
+    const avEl=document.createElement("div"); avEl.className="avatar";
+    setAvatar(avEl,u.username,u.avatar||null,48);
+    if(isOn){ const dot=document.createElement("div"); dot.className="online-dot"; avEl.appendChild(dot); }
+    div.appendChild(avEl);
+    div.innerHTML+=`
+      <div class="user-info">
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="user-name">${esc(u.username)}</span>
+          ${u.i_blocked?'<span class="blocked-tag">محظور</span>':''}
+        </div>
+        <div class="user-sub">${isOn?'🟢 متصل الآن':'⚫ غير متصل'}</div>
+      </div>`;
+    div.onclick=()=>openConv({username:u.username, avatar:u.avatar});
+    box.appendChild(div);
+  });
+}
+
+// ═══════════════════════════
+// OPEN CONVERSATION
+// ═══════════════════════════
+async function openConv(u){
+  try{
+    let conv;
+    if(u.convId){ conv={id:u.convId}; }
+    else{
+      const r=await fetch(BASE+"/conversation",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({user2:u.username})});
+      conv=await r.json();
+    }
+    currentChat=conv.id; currentPartner=u.username;
+
+    H("empty-state").style.display="none";
+    H("chat-header").classList.add("show");
+    H("messages").classList.add("show");
+
+    const av=H("header-avatar");
+    setAvatar(av, u.username, u.avatar||null, 40);
+    H("header-name").textContent=currentPartner;
+
+    socket.emit("join_room",currentChat);
+    await checkBlockStatus();
+    loadMsgs(currentChat);
+
+    document.querySelectorAll(".user-item").forEach(el=>el.classList.toggle("active",el.dataset.partner===currentPartner));
+    if(window.innerWidth<=700) H("sidebar").classList.add("hidden");
+    if(!isBlockedByMe && !isBlockedByThem) H("msg-input").focus();
+    loadMyConvs(); showTab("chats");
+  }catch(e){console.error(e);}
+}
+
+// ═══════════════════════════
+// BLOCK STATUS
+// ═══════════════════════════
+async function checkBlockStatus(){
+  try{
+    const r=await fetch(BASE+"/block-status/"+currentPartner,{headers:{Authorization:"Bearer "+token}});
+    const d=await r.json();
+    isBlockedByMe  = !!d.i_blocked;
+    isBlockedByThem= !!d.blocked_me;
+    updateBlockUI();
+  }catch{}
+}
+
+function updateBlockUI(){
+  const blocked = isBlockedByMe || isBlockedByThem;
+  H("input-area").classList.toggle("show", !blocked);
+  H("blocked-bar").classList.toggle("show", blocked);
+  if(isBlockedByMe){
+    H("blocked-msg").textContent="🚫 لقد قمت بحظر هذا المستخدم";
+    H("unblock-bar-btn").style.display="inline-flex";
+    const st=H("header-status"); if(st){ st.textContent="محظور"; st.style.color="var(--red)"; }
+  } else if(isBlockedByThem){
+    H("blocked-msg").textContent="🚫 قام هذا المستخدم بحظرك";
+    H("unblock-bar-btn").style.display="none";
+  }
+  if(!blocked){
+    H("input-area").classList.add("show");
+    updateOnlineUI();
+  }
+}
+
+async function toggleBlock(){
+  if(!currentPartner) return;
+  const ep = isBlockedByMe ? "/unblock" : "/block";
+  try{
+    await fetch(BASE+ep,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({target:currentPartner})});
+    isBlockedByMe = !isBlockedByMe;
+    updateBlockUI();
+    H("block-btn").textContent = isBlockedByMe ? "✅ إلغاء الحظر" : "🚫 حظر";
+    closeModal("partner-profile-modal");
+  }catch(e){console.error(e);}
+}
+
+// ═══════════════════════════
+// MESSAGES
+// ═══════════════════════════
+function loadMsgs(id){
+  fetch(BASE+"/messages/"+id,{headers:{Authorization:"Bearer "+token}})
+    .then(r=>r.json()).then(data=>{
+      const box=H("messages"); box.innerHTML="";
+      if(data.length){ const s=document.createElement("div"); s.className="date-sep"; s.innerHTML="<span>اليوم</span>"; box.appendChild(s); }
+      data.forEach(addMsg);
+      box.scrollTop=box.scrollHeight;
+    }).catch(console.error);
+}
+
+function addMsg(m){
+  const box=H("messages");
+  const isMine=m.sender===myUser;
+  hideTyping();
+  const row=document.createElement("div");
+  row.className="msg-row "+(isMine?"me":"other");
+  row.dataset.id=m.id;
+
+  const tickCls = m.status==="read"?"blue":"";
+  const tickSym = m.status==="sent"?"✓":"✓✓";
+  const tick = isMine?`<span class="tick ${tickCls}" data-id="${m.id}">${tickSym}</span>`:"";
+
+  let content = "";
+  if(m.deleted_for_all){
+    content = `<div class="bubble ${isMine?"me":"other"} deleted">🚫 تم حذف هذه الرسالة</div>`;
+  } else if(m.type==="image" && m.file_url){
+    content = `
+      <div class="bubble ${isMine?"me":"other"} img-msg" onclick="openLightbox('${BASE+m.file_url}')">
+        <img src="${BASE+m.file_url}" alt="صورة" loading="lazy">
+        <div class="meta"><span class="time">${m.time||nowTime()}</span>${tick}</div>
+      </div>`;
+  } else if(m.type==="file" && m.file_url){
+    const icon = getFileIcon(m.file_name||"");
+    content = `
+      <div class="bubble ${isMine?"me":"other"}">
+        <div class="file-msg">
+          <div class="file-icon">${icon}</div>
+          <div class="file-info">
+            <div class="file-name">${esc(m.file_name||"ملف")}</div>
+            <div class="file-size">${m.file_size||""}</div>
+          </div>
+          <a href="${BASE+m.file_url}" download="${m.file_name||'file'}" class="file-dl">⬇️</a>
+        </div>
+        <div class="meta"><span class="time">${m.time||nowTime()}</span>${tick}</div>
+      </div>`;
+  } else {
+    content = `
+      <div class="bubble ${isMine?"me":"other"}">
+        <div class="text">${esc(m.message)}</div>
+        <div class="meta"><span class="time">${m.time||nowTime()}</span>${tick}</div>
+      </div>`;
+  }
+
+  // Menu button
+  const menuBtn = `<button class="msg-menu-btn" onclick="showMsgMenu(event,${m.id},${isMine})">▾</button>`;
+  row.innerHTML = content + menuBtn;
+  box.appendChild(row);
+  box.scrollTop=box.scrollHeight;
+}
+
+function getFileIcon(name){
+  const ext=(name.split(".").pop()||"").toLowerCase();
+  if(["pdf"].includes(ext)) return "📄";
+  if(["doc","docx"].includes(ext)) return "📝";
+  if(["xls","xlsx"].includes(ext)) return "📊";
+  if(["zip","rar","7z"].includes(ext)) return "🗜️";
+  if(["mp4","avi","mov"].includes(ext)) return "🎬";
+  if(["mp3","wav"].includes(ext)) return "🎵";
+  return "📁";
+}
+
+// ═══════════════════════════
+// SEND MESSAGE
+// ═══════════════════════════
+function sendMessage(opts={}){
+  const input=H("msg-input");
+  const msg=(opts.message||input.value).trim();
+  if((!msg && !opts.file_url)||!currentChat) return;
+  socket.emit("send_message",{
+    conversation_id: currentChat,
+    sender: myUser,
+    receiver: currentPartner,
+    message: msg||opts.file_name||"ملف",
+    time: nowTime(),
+    type: opts.type||"text",
+    file_url: opts.file_url||null,
+    file_name: opts.file_name||null,
+    file_size: opts.file_size||null
+  });
+  if(!opts.file_url){ input.value=""; input.style.height="auto"; input.focus(); }
+  setTimeout(loadMyConvs, 700);
+}
+
+function handleKey(e){
+  if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); sendMessage(); return; }
+  if(currentChat) socket.emit("typing",{conversation_id:currentChat,sender:myUser});
+}
+function autoResize(el){ el.style.height="auto"; el.style.height=Math.min(el.scrollHeight,120)+"px"; }
+
+// ═══════════════════════════
+// FILE UPLOAD
+// ═══════════════════════════
+function pickFile(type){
+  toggleAttach();
+  if(type==="image") H("img-input").click();
+  else H("file-input").click();
+}
+
+async function uploadAndSend(input, type){
+  const file=input.files[0]; if(!file) return;
+  const maxMB = type==="image"?10:20;
+  if(file.size > maxMB*1024*1024){ alert(`الحجم الأقصى ${maxMB}MB`); return; }
+  const fd=new FormData(); fd.append("file",file);
+  try{
+    const r=await fetch(BASE+"/upload-file",{method:"POST",headers:{Authorization:"Bearer "+token},body:fd});
+    const d=await r.json();
+    if(!r.ok){ alert(d.error||"فشل الرفع"); return; }
+    sendMessage({type, file_url:d.url, file_name:d.name, file_size:d.size, message:d.name});
+  }catch(e){ console.error(e); alert("فشل رفع الملف"); }
+  finally{ input.value=""; }
+}
+
+// ═══════════════════════════
+// DELETE MESSAGE
+// ═══════════════════════════
+function showMsgMenu(e, msgId, isMine){
+  e.stopPropagation();
+  const menu=H("ctx-menu");
+  menu.innerHTML="";
+  const btnForMe=document.createElement("button");
+  btnForMe.textContent="🗑️ حذف عندي فقط";
+  btnForMe.onclick=()=>{ deleteMsg(msgId,"me"); menu.style.display="none"; };
+  menu.appendChild(btnForMe);
+  if(isMine){
+    const btnForAll=document.createElement("button");
+    btnForAll.className="danger";
+    btnForAll.textContent="🗑️ حذف للجميع";
+    btnForAll.onclick=()=>{ deleteMsg(msgId,"all"); menu.style.display="none"; };
+    menu.appendChild(btnForAll);
+  }
+  menu.style.display="block";
+  menu.style.top=(e.clientY-10)+"px";
+  menu.style.right=(window.innerWidth-e.clientX+10)+"px";
+  setTimeout(()=>document.addEventListener("click",()=>{ menu.style.display="none"; },{once:true}),50);
+}
+
+async function deleteMsg(id, scope){
+  const ep = scope==="all" ? `/message/${id}/for-all` : `/message/${id}/for-me`;
+  try{
+    const r=await fetch(BASE+ep,{method:"DELETE",headers:{Authorization:"Bearer "+token}});
+    const d=await r.json(); if(!r.ok){ alert(d.error); return; }
+    if(scope==="me"){
+      const row=document.querySelector(`.msg-row[data-id="${id}"]`);
+      if(row) row.remove();
+    }
+  }catch(e){console.error(e);}
+}
+
+// ═══════════════════════════
+// TYPING
+// ═══════════════════════════
+function showTyping(){ if(H("typing-ind")) return; const box=H("messages"); const d=document.createElement("div"); d.id="typing-ind"; d.className="typing-row"; d.innerHTML='<div class="typing-bubble"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>'; box.appendChild(d); box.scrollTop=box.scrollHeight; }
+function hideTyping(){ H("typing-ind")?.remove(); }
+
+// ═══════════════════════════
+// EMOJI
+// ═══════════════════════════
+const EMOJIS={
+  "وجوه 😊":["😀","😃","😄","😁","😆","😅","😂","🤣","😊","😇","🙂","😉","😌","😍","🥰","😘","😋","😛","😜","🤪","🤨","🧐","🤓","😎","🥸","🤩","🥳","😏","😒","😔","😟","😕","🙁","😢","😭","😤","😠","😡","🤯","😳","🥺","😱","😰","🤗","🫠","🫡","🤔"],
+  "قلوب ❤️":["❤️","🧡","💛","💚","💙","💜","🖤","🤍","🤎","💔","❣️","💕","💞","💓","💗","💖","💘","💝","💟","🫶","🥰"],
+  "أيدي 👋":["👋","🤚","🖐️","✋","🖖","👌","🤌","✌️","🤞","🤟","🤘","🤙","👍","👎","✊","👏","🙌","👐","🤲","🙏","💪","🫂"],
+  "طبيعة 🌸":["🌸","🌺","🌻","🌹","🌷","🌼","🍀","🌿","🍃","🍂","🍁","🌵","🌲","🌳","🌴","🌊","💧","🔥","⭐","🌙","☀️","🌈"],
+  "طعام 🍕":["🍕","🍔","🌮","🌯","🥙","🍳","🥘","🍿","🍱","🍜","🍝","🍣","🎂","🍰","🧁","🍩","🍪","🍫","🍬","🍭","🥤","☕","🧃"],
+  "نشاط ⚽":["⚽","🏀","🏈","⚾","🎾","🏐","🎱","🏓","🎯","🎳","🏹","🎮","🕹️","🎲","🎸","🎺","🎻","🥁","🎤","🎧"],
+  "سفر ✈️":["✈️","🚀","🛸","🚁","⛵","🚢","🚂","🚗","🚕","🚙","🏠","🏰","🗼","🗽","⛩️","🌉","🎡","🎢"],
+};
+
+function buildEmojiPanel(){
+  const p=H("emoji-panel"); p.innerHTML="";
+  for(const [cat,emojis] of Object.entries(EMOJIS)){
+    const lbl=document.createElement("div"); lbl.className="emoji-cat-label"; lbl.textContent=cat; p.appendChild(lbl);
+    emojis.forEach(e=>{ const s=document.createElement("span"); s.className="emoji-item"; s.textContent=e; s.onclick=()=>{ const inp=H("msg-input"); inp.value+=e; inp.focus(); autoResize(inp); }; p.appendChild(s); });
+  }
+}
+
+function toggleEmoji(){ emojiOpen=!emojiOpen; H("emoji-panel").classList.toggle("open",emojiOpen); if(attachOpen){ attachOpen=false; H("attach-menu").classList.remove("open"); } }
+function toggleAttach(){ attachOpen=!attachOpen; H("attach-menu").classList.toggle("open",attachOpen); if(emojiOpen){ emojiOpen=false; H("emoji-panel").classList.remove("open"); } }
+
+document.addEventListener("click",e=>{
+  if(emojiOpen && !e.target.closest("#emoji-btn") && !e.target.closest("#emoji-panel")){ emojiOpen=false; H("emoji-panel").classList.remove("open"); }
+  if(attachOpen && !e.target.closest("#attach-btn")){ attachOpen=false; H("attach-menu").classList.remove("open"); }
+});
+
+// ═══════════════════════════
+// LIGHTBOX
+// ═══════════════════════════
+function openLightbox(src){ H("lb-img").src=src; H("lightbox").classList.add("open"); }
+function closeLightbox(){ H("lightbox").classList.remove("open"); H("lb-img").src=""; }
+H("lightbox").addEventListener("click",e=>{ if(e.target===H("lightbox")) closeLightbox(); });
+
+// ═══════════════════════════
+// PROFILE
+// ═══════════════════════════
+function openMyProfile(){
+  H("my-profile-modal").classList.add("open");
+  H("profile-uname").textContent=myUser;
+  H("profile-phone").textContent="رقمك الخاص";
+  H("bio-input").value=localStorage.getItem("myBio")||"أهلاً بالجميع!";
+  const av=H("my-big-av");
+  if(myAvatar){ av.innerHTML=`<img src="${BASE+myAvatar}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`; av.style.background="transparent"; }
+  else{ av.innerHTML=getInit(myUser); av.style.background=getColor(myUser); av.style.display="flex"; av.style.alignItems="center"; av.style.justifyContent="center"; av.style.color="#fff"; }
+}
+
+async function saveBio(){
+  const bio=H("bio-input").value.trim();
+  localStorage.setItem("myBio",bio);
+  try{ await fetch(BASE+"/profile",{method:"PUT",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({bio})}); }catch{}
+  closeModal("my-profile-modal");
+}
+
+async function uploadAvatar(input){
+  const file=input.files[0]; if(!file) return;
+  const fd=new FormData(); fd.append("avatar",file);
+  try{
+    const r=await fetch(BASE+"/upload-avatar",{method:"POST",headers:{Authorization:"Bearer "+token},body:fd});
+    const d=await r.json(); if(!r.ok){ alert(d.error); return; }
+    myAvatar=d.url; localStorage.setItem("myAvatar",myAvatar);
+    setAvatar(H("my-avatar"), myUser, myAvatar, 40);
+    const av=H("my-big-av");
+    av.innerHTML=`<img src="${BASE+myAvatar}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
+    av.style.background="transparent";
+  }catch(e){console.error(e);}
+  finally{ input.value=""; }
+}
+
+async function openPartnerProfile(){
+  if(!currentPartner) return;
+  H("partner-profile-modal").classList.add("open");
+  H("partner-uname").textContent=currentPartner;
+  H("partner-bio").textContent="جاري التحميل...";
+  H("block-btn").textContent=isBlockedByMe?"✅ إلغاء الحظر":"🚫 حظر";
+  const av=H("partner-big-av");
+  setAvatar(av,currentPartner,null,90);
+  av.style.width="90px"; av.style.height="90px"; av.style.fontSize="28px"; av.style.margin="0 auto 12px";
+  try{
+    const r=await fetch(BASE+"/profile/"+currentPartner,{headers:{Authorization:"Bearer "+token}});
+    const d=await r.json();
+    H("partner-bio").textContent=d.bio||"";
+    if(d.avatar) setAvatar(av,currentPartner,d.avatar,90);
+  }catch{}
+}
+
+function confirmDeleteAccount(){ closeModal("my-profile-modal"); H("del-account-modal").classList.add("open"); }
+
+async function deleteAccount(){
+  try{
+    await fetch(BASE+"/account",{method:"DELETE",headers:{Authorization:"Bearer "+token}});
+    closeModal("del-account-modal"); doLogout();
+  }catch(e){console.error(e);}
+}
+
+function openModal(id){ H(id).classList.add("open"); }
+function closeModal(id){ H(id).classList.remove("open"); }
+document.querySelectorAll(".modal-overlay").forEach(m=>m.addEventListener("click",e=>{ if(e.target===m) m.classList.remove("open"); }));
+
+// ═══════════════════════════
+// NOTIFICATIONS
+// ═══════════════════════════
+function requestNotifPerm(){ if("Notification"in window && Notification.permission==="default") Notification.requestPermission(); }
+
+function showNotif(from, message, convId){
+  const c=H("notif-container");
+  const card=document.createElement("div"); card.className="notif-card";
+  card.innerHTML=`
+    <div class="notif-header">
+      <div class="notif-av" style="background:${getColor(from)}">${getInit(from)}</div>
+      <span class="notif-name">${esc(from)}</span>
+      <span class="notif-time">${nowTime()}</span>
+    </div>
+    <div class="notif-msg">${esc(message)}</div>`;
+  card.onclick=()=>{ openConv({username:from, convId}); card.remove(); };
+  c.appendChild(card);
+  setTimeout(()=>{ card.classList.add("hiding"); setTimeout(()=>card.remove(),300); },5000);
+  if("Notification"in window && Notification.permission==="granted" && document.hidden)
+    new Notification("رسالة من "+from,{body:message});
+}
+
+// ═══════════════════════════
+// SOCKET
+// ═══════════════════════════
+function connectSocket(){
+  socket=io(BASE);
+  socket.on("connect",()=>socket.emit("user_online",myUser));
+  socket.on("online_users",users=>{ onlineUsers=users; updateOnlineUI(); renderMyConvs(); });
+  socket.on("receive_message",data=>{ if(data.conversation_id==currentChat) addMsg(data); });
+  socket.on("new_notification",data=>{ if(data.conversation_id!=currentChat||document.hidden) showNotif(data.from,data.message,data.conversation_id); loadMyConvs(); });
+  socket.on("message_deleted",data=>{ if(data.forAll){ const row=document.querySelector(`.msg-row[data-id="${data.id}"]`); if(row){ row.querySelector(".bubble").className="bubble deleted"; row.querySelector(".bubble").innerHTML="🚫 تم حذف هذه الرسالة"; row.querySelector(".msg-menu-btn")?.remove(); } } loadMyConvs(); });
+  socket.on("message_status",data=>{ const el=document.querySelector(`.tick[data-id="${data.id}"]`); if(el){ el.textContent="✓✓"; if(data.status==="read") el.classList.add("blue"); } });
+  socket.on("typing",data=>{ if(data.conversation_id==currentChat&&data.sender!==myUser){ showTyping(); clearTimeout(typingTimer); typingTimer=setTimeout(hideTyping,2500); } });
+}
+
+function updateOnlineUI(){
+  if(!currentPartner||isBlockedByMe||isBlockedByThem) return;
+  const isOn=onlineUsers.includes(currentPartner);
+  const st=H("header-status"); if(st){ st.textContent=isOn?"متصل الآن":"غير متصل"; st.style.color=isOn?"var(--green)":"var(--muted)"; }
+}
+
+function goBack(){ H("sidebar").classList.remove("hidden"); }
+
+if(token && myUser) startApp();
+</script>
+</body>
+</html>
